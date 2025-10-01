@@ -5,6 +5,10 @@ import {
   contextAwareChat,
   type ContextAwareChatInput,
 } from '@/ai/flows/context-aware-chat';
+import {
+  fileAwareChat,
+  type FileAwareChatInput,
+} from '@/ai/flows/file-aware-chat';
 import { useToast } from '@/hooks/use-toast';
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card';
 import { ChatMessages } from './chat-messages';
@@ -20,7 +24,7 @@ export function ChatInterface() {
   const [isLoading, setIsLoading] = useState(false);
   const { toast } = useToast();
 
-  const handleSendMessage = async (messageContent: string) => {
+  const handleSendMessage = async (messageContent: string, file?: File) => {
     if (!messageContent.trim()) return;
 
     const newMessages: Message[] = [
@@ -32,12 +36,24 @@ export function ChatInterface() {
 
     try {
       const chatHistory = newMessages.slice(0, -1);
-      const input: ContextAwareChatInput = {
-        message: messageContent,
-        chatHistory: chatHistory,
-      };
+      let result;
 
-      const result = await contextAwareChat(input);
+      if (file) {
+        const fileContent = await file.text();
+        const input: FileAwareChatInput = {
+          message: messageContent,
+          fileContent: fileContent,
+          chatHistory: chatHistory,
+        };
+        result = await fileAwareChat(input);
+      } else {
+        const input: ContextAwareChatInput = {
+          message: messageContent,
+          chatHistory: chatHistory,
+        };
+        result = await contextAwareChat(input);
+      }
+
       setMessages((prevMessages) => [
         ...prevMessages,
         { role: 'assistant', content: result.response },
